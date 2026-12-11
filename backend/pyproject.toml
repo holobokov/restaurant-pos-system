@@ -1,0 +1,8 @@
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]  # errors + import order
+
+[tool.pytest.ini_options]
+pythonpath = ["."]  # let tests import the app package
