@@ -5,13 +5,13 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Секрети
+# Secrets
 .env
 
 # Frontend
 node_modules/
 dist/
 
-# Редактори
+# Editors
 .vscode/
 .idea/
