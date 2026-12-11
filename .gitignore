@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Секрети
+.env
+
+# Frontend
+node_modules/
+dist/
+
+# Редактори
+.vscode/
+.idea/
