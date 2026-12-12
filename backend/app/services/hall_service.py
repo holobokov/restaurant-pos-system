@@ -1,3 +1,5 @@
+"""Business logic for dining hall operations (menu retrieval and order confirmation)."""
+
 from typing import List, Tuple
 
 from app.models.enums import CourseStatus, TaskStatus
@@ -9,20 +11,23 @@ from app.repositories.menu_repository import IMenuRepository
 from app.repositories.table_session_repository import ITableSessionRepository
 from app.schemas.hall_schemas import OrderCreateDTO, OrderItemCreateDTO
 
+# --- Domain exceptions (independent of HTTP / FastAPI) ---
 
-# --- Wyjątki domenowe (niezależne od HTTP / FastAPI) ---
 
 class MenuItemNotFoundError(Exception):
-    pass
+    """Raised when an ordered menu item ID does not exist."""
 
 
 class MenuItemUnavailableError(Exception):
-    pass
+    """Raised when an ordered menu item is currently unavailable."""
 
 
-# --- Serwis logiki biznesowej ---
+# --- Business logic service ---
+
 
 class HallService:
+    """Coordinates dining hall workflows across menu, session, and kitchen task repositories."""
+
     def __init__(
         self,
         menu_repo: IMenuRepository,
@@ -34,15 +39,16 @@ class HallService:
         self._task_repo = task_repo
 
     def get_menu(self) -> List[MenuItem]:
-        """Zwraca opublikowaną kartę menu."""
+        """Return all published menu items."""
         return self._menu_repo.get_published()
 
     def confirm_order(self, order_dto: OrderCreateDTO, waiter_id: int = 1) -> Course:
+        """Validate ordered items, create a course and kitchen tasks, and persist them.
+
+        Prices and preparation times are frozen on each task at confirmation time so later
+        menu edits do not affect already placed orders.
         """
-        Waliduje pozycje menu, tworzy turę (Course) oraz zadania kuchenne (KitchenTask),
-        utrwala ceny i czasy przygotowania, a następnie zapisuje wszystko w repozytoriach.
-        """
-        # 1. Walidacja wszystkich pozycji PRZED jakimkolwiek zapisem (wszystko albo nic)
+        # 1. Validate all items before persisting anything (all-or-nothing).
         validated_pairs: List[Tuple[OrderItemCreateDTO, MenuItem]] = []
         for item_in in order_dto.items:
             menu_item = self._menu_repo.find_by_id(item_in.menu_item_id)
@@ -56,7 +62,7 @@ class HallService:
                 )
             validated_pairs.append((item_in, menu_item))
 
-        # 2. Pobranie aktywnej sesji stolika lub automatyczne otwarcie nowej (wygodne w Prototypie #1)
+        # 2. Fetch the active table session or open a new one automatically (Prototype #1).
         session = self._session_repo.find_active_by_table_id(order_dto.table_id)
         if session is None:
             session = TableSession(
@@ -65,14 +71,14 @@ class HallService:
                 waiter_id=waiter_id,
             )
 
-        # 3. Utworzenie tury podania (Course)
+        # 3. Create the serving course.
         course = Course(
             id=self._session_repo.next_course_id(),
             course_number=order_dto.course_number,
             status=CourseStatus.IN_PROGRESS,
         )
 
-        # 4. Rozbicie pozycji na pojedyncze zadania kuchenne (1 porcja = 1 KitchenTask)
+        # 4. Expand ordered items into individual kitchen tasks (1 portion = 1 KitchenTask).
         for item_in, menu_item in validated_pairs:
             for _ in range(item_in.quantity):
                 task = KitchenTask(
@@ -87,11 +93,11 @@ class HallService:
                 )
                 course.add_task(task)
 
-        # 5. Wyliczenie najwcześniejszego czasu podania i sugerowanego startu dla każdej strefy
+        # 5. Compute the earliest serving time and each task's suggested start time.
         earliest_serving_time = course.calculate_earliest_time()
         course.update_serving_time(earliest_serving_time)
 
-        # 6. Zapis zadań do repozytorium KDS oraz aktualizacja sesji stolika
+        # 6. Persist kitchen tasks for KDS and update the table session.
         for task in course.tasks:
             self._task_repo.save(task)
 

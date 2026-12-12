@@ -1,3 +1,5 @@
+"""Domain models for kitchen tasks and serving courses."""
+
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -8,6 +10,8 @@ from app.models.enums import CourseStatus, TaskStatus
 
 @dataclass
 class KitchenTask:
+    """Single portion preparation unit routed to a kitchen zone (KDS)."""
+
     id: int
     menu_item_id: int
     zone_id: int
@@ -27,11 +31,14 @@ class KitchenTask:
             raise ValueError("Numer gościa musi być liczbą dodatnią.")
 
     def update_status(self, new_status: TaskStatus) -> None:
+        """Transition the task to a new lifecycle status."""
         self.status = new_status
 
 
 @dataclass
 class Course:
+    """Group of kitchen tasks meant to be served together as one course."""
+
     id: int
     course_number: int
     serving_time: Optional[datetime] = None
@@ -39,10 +46,11 @@ class Course:
     tasks: List[KitchenTask] = field(default_factory=list)
 
     def add_task(self, task: KitchenTask) -> None:
+        """Append a kitchen task to this course."""
         self.tasks.append(task)
 
     def calculate_earliest_time(self, now: Optional[datetime] = None) -> datetime:
-        """Zwraca najwcześniejszy możliwy termin podania tury (teraz + najdłuższy czas przygotowania)."""
+        """Return the earliest possible serving time (now + longest active prep time)."""
         reference_time = now or datetime.now()
         active_tasks = [t for t in self.tasks if t.status != TaskStatus.CANCELLED]
         if not active_tasks:
@@ -52,7 +60,7 @@ class Course:
         return reference_time + timedelta(minutes=max_prep_min)
 
     def update_serving_time(self, new_serving_time: datetime) -> None:
-        """Aktualizuje termin podania i przelicza sugerowany start tylko dla zadań w stanie PENDING."""
+        """Update the target serving time and recalculate suggested starts for PENDING tasks."""
         self.serving_time = new_serving_time
         for task in self.tasks:
             if task.status == TaskStatus.PENDING:

@@ -1,3 +1,5 @@
+"""Pydantic DTO schemas for dining hall HTTP requests and responses."""
+
 from datetime import datetime
 from decimal import Decimal
 from typing import List, Optional
@@ -6,10 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import CourseStatus, TaskStatus
 
+# --- Menu (GET /menu) ---
 
-# --- MENU (GET /menu) ---
 
 class MenuItemDTO(BaseModel):
+    """Serialized representation of a menu item returned to clients."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -21,9 +25,12 @@ class MenuItemDTO(BaseModel):
     is_available: bool
 
 
-# --- ZAMÓWIENIA (POST /orders - wejście z frontendu) ---
+# --- Orders (POST /orders - incoming request payload) ---
+
 
 class OrderItemCreateDTO(BaseModel):
+    """Single dish entry inside a new order request."""
+
     menu_item_id: int
     quantity: int = Field(default=1, ge=1, description="Liczba porcji (min. 1)")
     guest_number: int = Field(default=1, ge=1)
@@ -31,14 +38,19 @@ class OrderItemCreateDTO(BaseModel):
 
 
 class OrderCreateDTO(BaseModel):
+    """Request payload for creating a new course order from the dining hall."""
+
     table_id: int = Field(..., ge=1)
     course_number: int = Field(default=1, ge=1)
     items: List[OrderItemCreateDTO] = Field(..., min_length=1)
 
 
-# --- ZAMÓWIENIA (POST /orders - odpowiedź dla frontendu) ---
+# --- Orders (POST /orders - outgoing response payload) ---
+
 
 class KitchenTaskDTO(BaseModel):
+    """Serialized representation of a single kitchen task generated for a course."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -53,6 +65,8 @@ class KitchenTaskDTO(BaseModel):
 
 
 class OrderResponseDTO(BaseModel):
+    """Response payload representing the created course and its kitchen tasks."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int

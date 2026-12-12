@@ -1,9 +1,13 @@
+"""Domain models for kitchen preparation zones and menu items."""
+
 from dataclasses import dataclass
 from decimal import Decimal
 
 
 @dataclass
 class PreparationZone:
+    """Kitchen or bar station responsible for preparing specific menu items."""
+
     id: int
     name: str
     is_active: bool = True
@@ -15,6 +19,8 @@ class PreparationZone:
 
 @dataclass
 class MenuItem:
+    """Dish or drink offered on the restaurant menu."""
+
     id: int
     name: str
     category: str
@@ -32,4 +38,5 @@ class MenuItem:
             raise ValueError("Czas przygotowania nie może być ujemny.")
 
     def set_availability(self, is_available: bool) -> None:
+        """Toggle whether the menu item can currently be ordered."""
         self.is_available = is_available
