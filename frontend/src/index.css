@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+/* Our own colors. Use them like any Tailwind color: bg-brand, text-brand... */
+@theme {
+  --color-brand: #0f766e;
+  --color-brand-dark: #115e59;
+}
+
+@layer base {
+  body {
+    @apply bg-stone-100 text-stone-900 antialiased;
+  }
+}
