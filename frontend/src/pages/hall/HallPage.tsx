@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { getErrorMessage } from '../../api/client.ts'
 import { getMenu } from '../../api/menu.ts'
+import { createOrder } from '../../api/orders.ts'
 import { Alert } from '../../components/Alert.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
@@ -12,6 +14,11 @@ import { useDraft } from './useDraft.ts'
 
 const TABLE_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8]
 
+interface StatusMessage {
+  variant: 'success' | 'error'
+  text: string
+}
+
 export function HallPage() {
   const menu = useApiData(getMenu)
   const draft = useDraft()
@@ -21,6 +28,8 @@ export function HallPage() {
   const [selectedGuest, setSelectedGuest] = useState<number>(1)
   const [courses, setCourses] = useState<number[]>([1])
   const [selectedCourse, setSelectedCourse] = useState<number>(1)
+  const [isSending, setIsSending] = useState<boolean>(false)
+  const [message, setMessage] = useState<StatusMessage | null>(null)
 
   function handleAddGuest() {
     const next = guests.length + 1
@@ -35,6 +44,7 @@ export function HallPage() {
   }
 
   function handleAddDish(item: MenuItem) {
+    setMessage(null)
     draft.add(item, selectedGuest, selectedCourse)
   }
 
@@ -47,13 +57,47 @@ export function HallPage() {
     setSelectedCourse(1)
   }
 
-  function handleSubmitPlaceholder() {
+  async function handleSubmit() {
     if (tableId === null) return
-    console.log('Draft ready to submit:', { tableId, lines: draft.lines })
+
+    setIsSending(true)
+    setMessage(null)
+
+    try {
+      // One order is one course, so two courses in the draft make two requests.
+      for (const courseNumber of draft.courseNumbers) {
+        const lines = draft.lines.filter((line) => line.courseNumber === courseNumber)
+
+        await createOrder({
+          tableId,
+          courseNumber,
+          items: lines.map((line) => ({
+            menuItemId: line.item.id,
+            quantity: line.quantity,
+            guestNumber: line.guestNumber,
+            notes: line.notes.trim(),
+          })),
+        })
+
+        draft.removeCourse(courseNumber)
+      }
+
+      setMessage({
+        variant: 'success',
+        text: `Stolik ${tableId}: zamówienie wysłane do kuchni.`,
+      })
+      handleResetOrder()
+    } catch (error) {
+      // Courses that were not sent stay in the draft, so the waiter can try again.
+      setMessage({ variant: 'error', text: getErrorMessage(error) })
+    } finally {
+      setIsSending(false)
+    }
   }
 
   return (
     <PageContainer title="Sala">
+      {message && <Alert variant={message.variant}>{message.text}</Alert>}
       {menu.error && <Alert variant="error">{menu.error}</Alert>}
 
       {!menu.data && !menu.error && <EmptyState>Wczytywanie menu...</EmptyState>}
@@ -95,10 +139,10 @@ export function HallPage() {
             courseNumbers={draft.courseNumbers}
             totalAmount={draft.totalAmount}
             tableId={tableId}
-            isSending={false}
+            isSending={isSending}
             onChangeQuantity={draft.changeQuantity}
             onSetNotes={draft.setNotes}
-            onSubmit={handleSubmitPlaceholder}
+            onSubmit={handleSubmit}
             onClear={handleResetOrder}
           />
         </div>
