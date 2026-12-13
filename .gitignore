@@ -12,6 +12,11 @@ __pycache__/
 node_modules/
 dist/
 
-# Editors
+# IDEs
 .vscode/
 .idea/
+ 
+# Documentation
+uwagi-do-PR-1.md
+uwagi-do-PR-2.md
+
