@@ -28,8 +28,8 @@ src/
   components/    things shared between pages (layout, buttons, messages)
   lib/           small helpers (price and time format, loading data)
   pages/
-    hall/        waiter view, /sala (Bartek)
-    kitchen/     KDS view, /kuchnia (Kacper)
+    hall/        waiter view, /hall (Bartek)
+    kitchen/     KDS view, /kitchen (Kacper)
   types/         what the JSON from the backend looks like
   router.tsx     list of all pages
   index.css      Tailwind + our colors
@@ -86,4 +86,4 @@ npm run build
 
 `format` fixes the code style for you, `build` also checks the types. If all three are fine, commit.
 
-Describe what you did in the same commit: the waiter view in `documentation/frontend/widok-sali.md`, the KDS view in `documentation/frontend/widok-kuchni.md`. A short template is in the PDF, chapter 3. Commit from the main folder of the repo, because `git add .` inside `frontend/` skips `documentation/`.
+Describe what you did in the same commit: the waiter view in `documentation/frontend/hall-view.md`, the KDS view in `documentation/frontend/kitchen-view.md`. A short template is in the PDF, chapter 3. Commit from the main folder of the repo, because `git add .` inside `frontend/` skips `documentation/`.
