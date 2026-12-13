@@ -19,12 +19,11 @@
 
 ## Dane z backendu
 - `GET /tasks`, `PATCH /tasks/{id}/status` z `{ "status": "..." }`.
-- **Tymczasowe:** `api/tasks.ts` zwraca dane z pamięci i sprawdza te same przejścia co backend. Po scaleniu endpointów Vladyslava podmieniamy tylko ciała tych dwóch funkcji na `apiClient`.
+- Dane są z prawdziwego backendu (endpointy Vladyslava, PR #8), przez wspólny `apiClient`. Komunikaty błędów (404, 409) pochodzą z backendu.
 
 ## Decyzje
-- Przycisk „Cofnij” jest, bo wymaga go WSS (D4), choć instrukcja frontendu go nie przewiduje. Backend musi dopuścić READY → IN_PROGRESS.
+- Przycisk „Cofnij” (READY → IN_PROGRESS) zgodnie z WSS (D4).
 - Bez osobnego `TaskBoard.tsx` i `delay.ts`: kolumny to kilka linii w `KitchenPage`, a `minutesLate` jest przy statusach.
 
 ## Czego brakuje
-- Podłączenie prawdziwego backendu (czeka na `/tasks`).
 - Strefy, zgłaszanie problemów, wydawanie przez kelnera: poza Prototypem #1.
