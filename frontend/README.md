@@ -2,7 +2,7 @@
 
 React + TypeScript app for our restaurant POS project, built with Vite. Styling is Tailwind CSS, routing is React Router, HTTP is Axios.
 
-The base of the app is ready. The views are the next step: `/sala` (Bartek) and `/kuchnia` (Kacper). What each view should do, the rules we share and some tips are in `documentation/frontend/Frontend-instrukcja-Prototyp-1.pdf`. How to build the view is up to its author.
+The base of the app is ready. The views are the next step: `/hall` (Bartek) and `/kitchen` (Kacper). What each view should do, the rules we share and some tips are in `documentation/frontend/Frontend-instrukcja-Prototyp-1.pdf`. How to build the view is up to its author.
 
 ## How to run it
 
