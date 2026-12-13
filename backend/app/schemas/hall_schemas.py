@@ -4,17 +4,16 @@ from datetime import datetime
 from decimal import Decimal
 from typing import List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
 from app.models.enums import CourseStatus, TaskStatus
+from app.schemas.base import CamelModel
 
 # --- Menu (GET /menu) ---
 
 
-class MenuItemDTO(BaseModel):
+class MenuItemDTO(CamelModel):
     """Serialized representation of a menu item returned to clients."""
-
-    model_config = ConfigDict(from_attributes=True)
 
     id: int
     name: str
@@ -28,7 +27,7 @@ class MenuItemDTO(BaseModel):
 # --- Orders (POST /orders - incoming request payload) ---
 
 
-class OrderItemCreateDTO(BaseModel):
+class OrderItemCreateDTO(CamelModel):
     """Single dish entry inside a new order request."""
 
     menu_item_id: int
@@ -37,7 +36,7 @@ class OrderItemCreateDTO(BaseModel):
     notes: str = ""
 
 
-class OrderCreateDTO(BaseModel):
+class OrderCreateDTO(CamelModel):
     """Request payload for creating a new course order from the dining hall."""
 
     table_id: int = Field(..., ge=1)
@@ -48,10 +47,8 @@ class OrderCreateDTO(BaseModel):
 # --- Orders (POST /orders - outgoing response payload) ---
 
 
-class KitchenTaskDTO(BaseModel):
+class KitchenTaskDTO(CamelModel):
     """Serialized representation of a single kitchen task generated for a course."""
-
-    model_config = ConfigDict(from_attributes=True)
 
     id: int
     menu_item_id: int
@@ -64,10 +61,8 @@ class KitchenTaskDTO(BaseModel):
     suggested_start: Optional[datetime] = None
 
 
-class OrderResponseDTO(BaseModel):
+class OrderResponseDTO(CamelModel):
     """Response payload representing the created course and its kitchen tasks."""
-
-    model_config = ConfigDict(from_attributes=True)
 
     id: int
     course_number: int
