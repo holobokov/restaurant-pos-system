@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.hall_router import router as hall_router
+from app.api.kds_router import router as kds_router
 
 app = FastAPI(
     title="Restaurant POS & KDS API",
@@ -24,6 +25,8 @@ app.add_middleware(
 
 # Register API routers.
 app.include_router(hall_router)
+
+app.include_router(kds_router)
 
 
 @app.get("/health", tags=["System"])
