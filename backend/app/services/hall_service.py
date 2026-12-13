@@ -39,8 +39,8 @@ class HallService:
         self._task_repo = task_repo
 
     def get_menu(self) -> List[MenuItem]:
-        """Return all published menu items."""
-        return self._menu_repo.get_published()
+        """Return published menu items that can be ordered right now (WSS B4)."""
+        return [item for item in self._menu_repo.get_published() if item.is_available]
 
     def confirm_order(self, order_dto: OrderCreateDTO, waiter_id: int = 1) -> Course:
         """Validate ordered items, create a course and kitchen tasks, and persist them.
