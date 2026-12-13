@@ -1,8 +1,8 @@
 import { NavLink, Outlet } from 'react-router'
 
 const navItems = [
-  { to: '/sala', label: 'Sala' },
-  { to: '/kuchnia', label: 'Kuchnia' },
+  { to: '/hall', label: 'Sala' },
+  { to: '/kitchen', label: 'Kuchnia' },
 ]
 
 /** Frame shared by every screen: top navigation + the current page below it. */

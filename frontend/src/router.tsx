@@ -11,9 +11,9 @@ export const router = createBrowserRouter([
     path: '/',
     element: <AppLayout />,
     children: [
-      { index: true, element: <Navigate to="/sala" replace /> },
-      { path: 'sala', element: <HallPage /> },
-      { path: 'kuchnia', element: <KitchenPage /> },
+      { index: true, element: <Navigate to="/hall" replace /> },
+      { path: 'hall', element: <HallPage /> },
+      { path: 'kitchen', element: <KitchenPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
