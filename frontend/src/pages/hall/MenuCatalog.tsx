@@ -10,7 +10,7 @@ interface MenuCatalogProps {
 /** Menu items grouped by category. */
 export function MenuCatalog({ items, onAdd }: MenuCatalogProps) {
   if (items.length === 0) {
-    return <EmptyState>Brak dost�pnych da� w menu.</EmptyState>
+    return <EmptyState>Brak dostępnych dań w menu.</EmptyState>
   }
 
   const categories = Array.from(new Set(items.map((item) => item.category)))
