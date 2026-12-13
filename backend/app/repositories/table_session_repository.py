@@ -3,6 +3,7 @@
 from abc import ABC, abstractmethod
 from typing import Dict, Optional
 
+from app.models.order import Course
 from app.models.table import TableSession
 
 
@@ -12,6 +13,11 @@ class ITableSessionRepository(ABC):
     @abstractmethod
     def find_active_by_table_id(self, table_id: int) -> Optional[TableSession]:
         """Return the currently active session for the given table, or None."""
+        pass
+
+    @abstractmethod
+    def get_task_contexts(self) -> dict[int, tuple[int, Course]]:
+        """Map task IDs to table IDs and courses in active sessions."""
         pass
 
     @abstractmethod
@@ -44,6 +50,16 @@ class InMemoryTableSessionRepository(ITableSessionRepository):
             if session.table_id == table_id and session.is_active:
                 return session
         return None
+
+    def get_task_contexts(self) -> dict[int, tuple[int, Course]]:
+        # Read all active sessions once per queue refresh
+        contexts = {}
+        for session in list(self._storage.values()):
+            if session.is_active:
+                for course in session.courses:
+                    for task in course.tasks:
+                        contexts[task.id] = (session.table_id, course)
+        return contexts
 
     def save(self, session: TableSession) -> None:
         """Store or overwrite the given session keyed by its ID."""
