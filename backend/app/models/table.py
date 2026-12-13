@@ -1,7 +1,7 @@
 """Domain models for restaurant tables and active dining sessions."""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from app.models.enums import CourseStatus
@@ -24,7 +24,7 @@ class TableSession:
     id: int
     table_id: int
     waiter_id: int
-    opened_at: datetime = field(default_factory=datetime.now)
+    opened_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     closed_at: Optional[datetime] = None
     is_active: bool = True
     courses: List[Course] = field(default_factory=list)
@@ -47,4 +47,4 @@ class TableSession:
     def close(self) -> None:
         """Mark the session as closed and record the closing timestamp."""
         self.is_active = False
-        self.closed_at = datetime.now()
+        self.closed_at = datetime.now(timezone.utc)

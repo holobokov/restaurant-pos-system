@@ -1,7 +1,7 @@
 """Domain models for kitchen tasks and serving courses."""
 
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import List, Optional
 
@@ -51,7 +51,7 @@ class Course:
 
     def calculate_earliest_time(self, now: Optional[datetime] = None) -> datetime:
         """Return the earliest possible serving time (now + longest active prep time)."""
-        reference_time = now or datetime.now()
+        reference_time = now or datetime.now(timezone.utc)
         active_tasks = [t for t in self.tasks if t.status != TaskStatus.CANCELLED]
         if not active_tasks:
             return reference_time

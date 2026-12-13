@@ -3,6 +3,8 @@ services:
     build: ./backend
     ports:
       - "8000:8000"
+    environment:
+      - TZ=Europe/Warsaw
     restart: unless-stopped
 
   frontend:
