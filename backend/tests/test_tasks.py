@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.dependencies import get_hall_service, get_kds_service
 from app.main import app
-from app.models.enums import TaskStatus
+from app.models.enums import CourseStatus, TaskStatus
 from app.repositories.kitchen_task_repository import InMemoryKitchenTaskRepository
 from app.repositories.menu_repository import InMemoryMenuRepository
 from app.repositories.table_session_repository import InMemoryTableSessionRepository
@@ -17,10 +17,14 @@ Api = tuple[TestClient, InMemoryKitchenTaskRepository]
 
 
 @pytest.fixture
-def api(monkeypatch: pytest.MonkeyPatch) -> Iterator[Api]:
+def sessions() -> InMemoryTableSessionRepository:
+    return InMemoryTableSessionRepository()
+
+
+@pytest.fixture
+def api(monkeypatch: pytest.MonkeyPatch, sessions: InMemoryTableSessionRepository) -> Iterator[Api]:
     # Fresh storage for every case, shared by both services.
     menu = InMemoryMenuRepository()
-    sessions = InMemoryTableSessionRepository()
     tasks = InMemoryKitchenTaskRepository()
     hall = HallService(menu, sessions, tasks)
     kitchen = KDSService(tasks, menu, sessions)
@@ -76,7 +80,11 @@ def test_transitions(api: Api, before: TaskStatus, after: TaskStatus) -> None:
 
     response = client.patch(f"/tasks/{task.id}/status", json={"status": after.value})
     rows = client.get("/tasks").json()
-    allowed = {("PENDING", "IN_PROGRESS"), ("IN_PROGRESS", "READY")}
+    allowed = {
+        ("PENDING", "IN_PROGRESS"),
+        ("IN_PROGRESS", "READY"),
+        ("READY", "IN_PROGRESS"),
+    }
     if (before.value, after.value) in allowed:
         assert response.status_code == 200
         assert response.json()["status"] == after.value
@@ -90,6 +98,49 @@ def test_transitions(api: Api, before: TaskStatus, after: TaskStatus) -> None:
             assert rows == []
         else:
             assert rows[0]["status"] == before.value
+
+
+@pytest.mark.parametrize(
+    ("course_status", "expected_code"),
+    [
+        (CourseStatus.IN_PROGRESS, 200),
+        (CourseStatus.READY_TO_SERVE, 200),
+        (CourseStatus.SERVING, 409),
+        (CourseStatus.SERVED, 409),
+        (CourseStatus.COMPLETED_WITH_EXCEPTION, 409),
+        (CourseStatus.CANCELLED, 409),
+        (CourseStatus.PLANNED, 409),
+    ],
+)
+def test_undo_ready(
+    api: Api,
+    sessions: InMemoryTableSessionRepository,
+    course_status: CourseStatus,
+    expected_code: int,
+) -> None:
+    client, tasks = api
+    order = {"table_id": 3, "items": [{"menu_item_id": 1}]}
+    assert client.post("/orders", json=order).status_code == 201
+    task = tasks.get_all()[0]
+    url = f"/tasks/{task.id}/status"
+    for status in ("IN_PROGRESS", "READY"):
+        assert client.patch(url, json={"status": status}).status_code == 200
+
+    # Simulate the course state until the waiter API supports serving.
+    _, course = sessions.get_task_contexts()[task.id]
+    course.status = course_status
+    response = client.patch(url, json={"status": "IN_PROGRESS"})
+
+    assert response.status_code == expected_code
+    if expected_code == 200:
+        assert response.json()["status"] == "IN_PROGRESS"
+        assert task.status == TaskStatus.IN_PROGRESS
+        assert course.status == CourseStatus.IN_PROGRESS
+        assert client.patch(url, json={"status": "READY"}).status_code == 200
+    else:
+        assert response.json()["detail"]
+        assert task.status == TaskStatus.READY
+        assert course.status == course_status
 
 
 def test_missing_task(api: Api) -> None:

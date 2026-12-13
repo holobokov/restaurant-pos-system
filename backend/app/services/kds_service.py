@@ -7,11 +7,11 @@ from app.repositories.menu_repository import IMenuRepository
 from app.repositories.table_session_repository import ITableSessionRepository
 from app.schemas.kds_schemas import KDSTaskDTO
 
-# READY stays visible but has no outgoing transition in Prototype 1.
 VISIBLE = {TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.READY}
 NEXT_STATUS = {
     TaskStatus.PENDING: TaskStatus.IN_PROGRESS,
     TaskStatus.IN_PROGRESS: TaskStatus.READY,
+    TaskStatus.READY: TaskStatus.IN_PROGRESS,  # D4: undo before serving
 }
 
 
@@ -85,13 +85,25 @@ class KDSService:
                 )
 
             context = self._sessions.get_task_contexts().get(task_id)
-            if context is None or context[1].status != CourseStatus.IN_PROGRESS:
-                raise TaskConflictError("Zadanie nie należy do trwającej tury.")
+            if context is None:
+                raise TaskConflictError("Zadanie nie należy do aktywnej sesji stolika.")
 
-            # Validate the response data before changing the shared object.
             table_id, course = context
+            if course.status == CourseStatus.SERVING:
+                raise TaskConflictError("Kelner rozpoczął wydawanie tury. Zmiany są zablokowane.")
+
+            # Only undoing READY can reopen a course that is ready to serve.
+            reopen_course = (
+                task.status == TaskStatus.READY and course.status == CourseStatus.READY_TO_SERVE
+            )
+            if course.status != CourseStatus.IN_PROGRESS and not reopen_course:
+                raise TaskConflictError("Stan tury nie pozwala na zmianę statusu zadania.")
+
+            # Validate the response before changing either shared object.
             result = self._to_dto(task, table_id, course)
             task.update_status(new_status)
+            if reopen_course:
+                course.status = CourseStatus.IN_PROGRESS
             self._tasks.save(task)
             result.status = task.status
             return result
