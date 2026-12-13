@@ -65,7 +65,7 @@ def test_queue_from_order(api: Api) -> None:
         "guestNumber": 4,
         "notes": "bez cebuli",
         "frozenPrepTimeMin": 15,
-        "suggestedStart": start.isoformat(),
+        "suggestedStart": start.isoformat().replace("+00:00", "Z"),
     }
 
 
